@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v4.1.0 (2026-12-18)
+
 Features:
 
 - Support the `IDENTITY_PLATFORM_STRATEGY_ALLOW_BODY_TOKEN` and `IDENTITY_PLATFORM_STRATEGY_ALLOW_QUERY_TOKEN` configuration keys in the `IdentityPlatformStrategy`. When set to `false`, the `access_token` body property or query parameter is ignored, and the token is only read from the remaining sources (e.g. the `Authorization` header).
