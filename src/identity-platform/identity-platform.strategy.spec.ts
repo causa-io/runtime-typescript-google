@@ -1,7 +1,7 @@
 import type { User } from '@causa/runtime';
 import { AuthModule, AuthUser } from '@causa/runtime/nestjs';
 import { AppFixture, LoggingFixture } from '@causa/runtime/nestjs/testing';
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, Module, Post } from '@nestjs/common';
 import { setTimeout } from 'timers/promises';
 import { FirebaseModule } from '../firebase/index.js';
 import { FirebaseFixture } from '../testing.js';
@@ -12,6 +12,11 @@ import { AuthUsersFixture } from './testing.js';
 class MyController {
   @Get()
   get(@AuthUser() user: User) {
+    return user.id;
+  }
+
+  @Post()
+  post(@AuthUser() user: User) {
     return user.id;
   }
 }
@@ -80,6 +85,83 @@ describe('IdentityPlatformStrategy', () => {
       .get('/')
       .auth(token, { type: 'bearer' })
       .expect(200)
+      .expect('bob');
+  });
+
+  it('should accept the token in the query and body by default', async () => {
+    await startApp();
+    const { token } = await fixture.createAuthUserAndToken({ id: 'bob' });
+
+    await appFixture.request
+      .get('/')
+      .query({ access_token: token })
+      .expect(200)
+      .expect('bob');
+    await appFixture.request
+      .post('/')
+      .send({ access_token: token })
+      .expect(201)
+      .expect('bob');
+  });
+
+  it('should ignore the token in the query if disallowed', async () => {
+    await startApp({ IDENTITY_PLATFORM_STRATEGY_ALLOW_QUERY_TOKEN: 'false' });
+    const { token } = await fixture.createAuthUserAndToken({ id: 'bob' });
+
+    await appFixture.request
+      .get('/')
+      .query({ access_token: token })
+      .expect(401);
+    await appFixture.request
+      .post('/')
+      .send({ access_token: token })
+      .expect(201)
+      .expect('bob');
+    await appFixture.request
+      .get('/')
+      .query({ access_token: 'other' })
+      .auth(token, { type: 'bearer' })
+      .expect(200)
+      .expect('bob');
+  });
+
+  it('should ignore the token in the body if disallowed', async () => {
+    await startApp({ IDENTITY_PLATFORM_STRATEGY_ALLOW_BODY_TOKEN: 'false' });
+    const { token } = await fixture.createAuthUserAndToken({ id: 'bob' });
+
+    await appFixture.request
+      .post('/')
+      .send({ access_token: token })
+      .expect(401);
+    await appFixture.request
+      .get('/')
+      .query({ access_token: token })
+      .expect(200)
+      .expect('bob');
+    await appFixture.request
+      .post('/')
+      .send({ access_token: 'other' })
+      .auth(token, { type: 'bearer' })
+      .expect(201)
+      .expect('bob');
+  });
+
+  it('should only accept the token in the header if the query and body are disallowed', async () => {
+    await startApp({
+      IDENTITY_PLATFORM_STRATEGY_ALLOW_QUERY_TOKEN: 'false',
+      IDENTITY_PLATFORM_STRATEGY_ALLOW_BODY_TOKEN: 'false',
+    });
+    const { token } = await fixture.createAuthUserAndToken({ id: 'bob' });
+
+    await appFixture.request
+      .post('/')
+      .query({ access_token: token })
+      .send({ access_token: token })
+      .expect(401);
+    await appFixture.request
+      .post('/')
+      .auth(token, { type: 'bearer' })
+      .expect(201)
       .expect('bob');
   });
 
