@@ -1,7 +1,9 @@
 import type { User } from '@causa/runtime';
 import { AuthModule, AuthUser } from '@causa/runtime/nestjs';
 import { AppFixture, LoggingFixture } from '@causa/runtime/nestjs/testing';
+import { jest } from '@jest/globals';
 import { Controller, Get, Module, Post } from '@nestjs/common';
+import { Auth } from 'firebase-admin/auth';
 import { setTimeout } from 'timers/promises';
 import { FirebaseModule } from '../firebase/index.js';
 import { FirebaseFixture } from '../testing.js';
@@ -183,16 +185,35 @@ describe('IdentityPlatformStrategy', () => {
       .expect('bob');
   });
 
+  it('should not check for revoked tokens if the option is set to false', async () => {
+    await startApp({ IDENTITY_PLATFORM_STRATEGY_CHECK_REVOKED_TOKEN: 'false' });
+    const { token } = await fixture.createAuthUserAndToken({ id: 'bob' });
+    // The `firebase-admin` SDK always checks for revoked tokens and disabled users when using the emulator, regardless
+    // of the `checkRevoked` argument. This is why the argument itself is checked.
+    const verifySpy = jest.spyOn(appFixture.get(Auth), 'verifyIdToken');
+
+    await appFixture.request
+      .get('/')
+      .auth(token, { type: 'bearer' })
+      .expect(200)
+      .expect('bob');
+
+    expect(verifySpy).toHaveBeenCalledExactlyOnceWith(token, false);
+  });
+
   it('should return a 401 if the token is revoked or the user is disabled', async () => {
     await startApp({ IDENTITY_PLATFORM_STRATEGY_CHECK_REVOKED_TOKEN: 'true' });
     const { token } = await fixture.createAuthUserAndToken({ id: 'bob' });
     // Token revocation does not seem to work, but that might be due to the emulator.
     // Because `verifyIdToken` also checks for the user being disabled, this does the trick.
     await fixture.auth.updateUser('bob', { disabled: true });
+    const verifySpy = jest.spyOn(appFixture.get(Auth), 'verifyIdToken');
 
     await appFixture.request
       .get('/')
       .auth(token, { type: 'bearer' })
       .expect(401);
+
+    expect(verifySpy).toHaveBeenCalledExactlyOnceWith(token, true);
   });
 });

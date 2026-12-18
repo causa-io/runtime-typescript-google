@@ -48,10 +48,12 @@ export class IdentityPlatformStrategy extends PassportStrategy(Strategy) {
     super();
 
     this.logger.setContext(IdentityPlatformStrategy.name);
-    this.checkRevoked = this.configService.get<boolean>(
-      'IDENTITY_PLATFORM_STRATEGY_CHECK_REVOKED_TOKEN',
-      false,
-    );
+    this.checkRevoked =
+      String(
+        this.configService.get(
+          'IDENTITY_PLATFORM_STRATEGY_CHECK_REVOKED_TOKEN',
+        ),
+      ) === 'true';
     this.allowBodyToken =
       String(
         this.configService.get('IDENTITY_PLATFORM_STRATEGY_ALLOW_BODY_TOKEN'),
