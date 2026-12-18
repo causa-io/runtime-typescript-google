@@ -70,6 +70,8 @@ This package provides 3 health check indicators that can be used with Causa's `H
 
 The `IdentityPlatformStrategy` is a Passport strategy for NestJS which verifies bearer tokens as Identity Platform ID tokens. It returns the decoded token as a `User` object, with an `id` and possibly claims.
 
+By default, the token is read from the `Authorization` header, the `access_token` body property, or the `access_token` query parameter. Reading the token from the body or the query can be disabled by setting `IDENTITY_PLATFORM_STRATEGY_ALLOW_BODY_TOKEN` or `IDENTITY_PLATFORM_STRATEGY_ALLOW_QUERY_TOKEN` to `false`, in which case the corresponding `access_token` is ignored. Setting `IDENTITY_PLATFORM_STRATEGY_CHECK_REVOKED_TOKEN` to `true` also checks whether the token was revoked, at the cost of a call to the Identity Platform.
+
 For testing, the `AuthUsersFixture` provides a way to easily create and delete Identity Platform users, as well as generate tokens for them. This utility requires the `GOOGLE_CLOUD_PROJECT` environment variable to properly construct the tokens.
 
 ### Logger configuration for Cloud Logging and Error Reporting
